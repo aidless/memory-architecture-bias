@@ -30,6 +30,7 @@ concurrency:
 jobs:
 
   verify:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -117,6 +118,7 @@ jobs:
           echo "OK (advisory only)"
 
   mutation-control:
+    timeout-minutes: 30
     # Perturb one stored result and require the recomputation to disagree.
     runs-on: ubuntu-latest
     steps:
@@ -176,6 +178,7 @@ jobs:
           echo 'OK: verify_p5.py returned non-zero on the undefined symbol'
 
   secret-scan:
+    timeout-minutes: 30
     # .gitleaks.toml and .pre-commit-config.yaml are present, but a pre-commit
     # hook is opt-in, missing from a fresh clone (.git/hooks holds only *.sample),
     # bypassable with `git commit --no-verify`, and only ever inspects staged
