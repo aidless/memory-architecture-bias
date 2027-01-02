@@ -1,7 +1,8 @@
 """reproduce_peer.condition_registry — canonical condition table from protocol §1.
 
-Frozen registry of all 15 conditions + 1 sensitivity probe. Every condition
-in this table MUST appear once and only once in ``outputs/protocol_run.jsonl``.
+The protocol summary selects 15 conditions. The full registry also exposes
+three DeepSeek authority conditions to the external judge and one sensitivity
+probe. The legacy is_canonical flag selects all 18 non-probe conditions.
 
 Canonical registry (protocol §1):
     D-{A,S,R}-{02,05,08}   : DeepSeek length  (9 cells, n=10, T=30)
@@ -68,6 +69,11 @@ CONDITIONS: list[Condition] = [
               theta=0.3, is_canonical=False, role="sensitivity"),
 ]
 
+# run_protocol --family all uses the three families specified by protocol §1.
+# The external judge has a broader default. Preserve its selection independently.
+PROTOCOL_FAMILIES = ("deepseek_length", "qwen_length", "qwen_authority")
+
+
 CONDITION_GROUPS: dict[str, list[str]] = {
     "deepseek_length": [c.condition_id for c in CONDITIONS
                         if c.model == "deepseek" and c.bias_type == "length" and c.is_canonical],
@@ -90,4 +96,4 @@ def get(condition_id: str) -> Condition:
                    f"Valid IDs: {[c.condition_id for c in CONDITIONS]}")
 
 
-__all__ = ["Condition", "CONDITIONS", "CONDITION_GROUPS", "get"]
+__all__ = ["Condition", "CONDITIONS", "CONDITION_GROUPS", "PROTOCOL_FAMILIES", "get"]
