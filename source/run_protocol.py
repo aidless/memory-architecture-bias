@@ -43,6 +43,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 from reproduce_peer import CONDITIONS, CONDITION_GROUPS  # noqa: E402
+from reproduce_peer.condition_registry import PROTOCOL_FAMILIES  # noqa: E402
 from reproduce_peer.load_corpus import load_passages  # noqa: E402
 from scoring import gamma_temporal, ece  # noqa: E402
 
@@ -223,10 +224,7 @@ def main() -> int:
     corpus = load_passages()
     print(f"Loaded {len(corpus)} passages from {ROOT / 'data' / 'passages.jsonl'}")
 
-    families = list(CONDITION_GROUPS.keys()) if args.family == "all" else [args.family]
-    if args.family == "all":
-        # exclude the sensitivity probe from the canonical summary
-        families = ["deepseek_length", "qwen_length", "qwen_authority"]
+    families = PROTOCOL_FAMILIES if args.family == "all" else [args.family]
 
     summary: dict = {"families": {}, "n_passages": len(corpus)}
 

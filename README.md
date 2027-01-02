@@ -141,16 +141,12 @@ All random processes use fixed seeds; outputs are deterministic.
 python -m pytest source/tests/ -q
 ```
 
-**Result on this tree (2026-11-01): 16 passed, 1 failed.** The single failure is
-`ConditionRegistryTests::test_canonical_count` — a **pre-existing, documented
-inconsistency**, not a regression: the test asserts 15 canonical conditions
-(`source/tests/test_reproduce_peer.py:58`) while
-`source/reproduce_peer/condition_registry.py:43` registers 18 canonical + 1
-sensitivity probe (the three extra are `D-A-AU`, `D-S-AU`, `D-R-AU`). CI
-deselects this test and reports the mismatch as a warning, because which number
-is correct is a research-design question that neither CI nor this polish pass
-changes. The remaining 16 tests (seed determinism, condition registry, gamma
-monitor, ECE/CI, corpus caching) all pass.
+The full test suite checks two existing selection rules separately.
+`run_protocol.py --family all` summarizes the 15 conditions from protocol §1.
+The external judge defaults to all 18 non-probe registry entries, including
+`D-A-AU`, `D-S-AU` and `D-R-AU`. Both defaults exclude `D-R-DENSE-05`.
+The tests verify exact IDs and counts. Neither default changes the paper’s
+reported results. CI runs the complete suite without deselection.
 
 `source/tests/test_reproduce_peer.py` `test_corpus_caches` calls
 `load_passages(prefer_real=False)`: the test's contract is the **caching**

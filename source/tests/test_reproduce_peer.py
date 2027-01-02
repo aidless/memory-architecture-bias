@@ -8,7 +8,7 @@ Run:
 These tests are the contract that the harness matches protocol.md.
 They exercise:
   - seed_for is deterministic
-  - condition registry covers the 15 canonical conditions + 1 probe
+  - the 15-cell protocol summary, 3 extra judge cells and 1 probe are distinct
   - gamma_temporal on synthetic JSONL returns a finite number
   - load_corpus caches to disk
   - gamma_decomposition handles all three architectures
@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from reproduce_peer import seed_for, CONDITIONS, CONDITION_GROUPS  # noqa: E402
-from reproduce_peer.condition_registry import get as get_condition  # noqa: E402
+from reproduce_peer.condition_registry import PROTOCOL_FAMILIES, get as get_condition  # noqa: E402
 from reproduce_peer.load_corpus import (  # noqa: E402
     load_passages, CORPUS_PATH, N_PASSAGES,
 )
@@ -52,8 +52,20 @@ class SeedLockTests(unittest.TestCase):
 
 class ConditionRegistryTests(unittest.TestCase):
     def test_canonical_count(self):
-        canonical = [c for c in CONDITIONS if c.is_canonical]
-        self.assertEqual(len(canonical), 15)
+        protocol = [cid for family in PROTOCOL_FAMILIES for cid in CONDITION_GROUPS[family]]
+        expected = {f"D-{a}-{p}" for a in "ASR" for p in ("02", "05", "08")}
+        expected |= {f"Q-{a}-{p}" for a in "ASR" for p in ("08", "AU")}
+        self.assertEqual(len(protocol), 15)
+        self.assertEqual(set(protocol), expected)
+
+    def test_external_judge_default(self):
+        protocol = {cid for family in PROTOCOL_FAMILIES for cid in CONDITION_GROUPS[family]}
+        extra = {"D-A-AU", "D-S-AU", "D-R-AU"}
+        self.assertEqual(set(CONDITION_GROUPS["deepseek_authority"]), extra)
+        self.assertTrue(protocol.isdisjoint(extra))
+        judge = [c.condition_id for c in CONDITIONS if c.is_canonical]
+        self.assertEqual(len(judge), 18)
+        self.assertEqual(set(judge), protocol | extra)
 
     def test_sensitivity_probe_present(self):
         probe = [c for c in CONDITIONS if not c.is_canonical]

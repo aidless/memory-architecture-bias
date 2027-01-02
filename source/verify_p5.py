@@ -613,19 +613,26 @@ def _c7_extract_sentence(tex: str, pos: int) -> str:
 
     A "sentence" is the text between the nearest sentence-end
     punctuation (`. `, `! `, `? `, `.\n`, `!\\n`, `?\\n`) before
-    pos and the nearest one after pos. Periods that are part of
-    common abbreviations (e.g., "et al.", "e.g.", "i.e.") are
-    NOT treated as sentence boundaries.
+    pos and the nearest one after pos.  Abbreviations such as
+    "et al." are not special-cased; the two-sentence window below
+    includes the previous sentence, so an engagement verb that sits
+    before a mid-sentence cite is still visible to the caller.
 
     To handle the common LaTeX pattern where the cite is at the
     END of a sentence (after the engagement verb), the function
     returns up to TWO sentences: the current sentence plus the
-    previous one. This way, a sentence like
+    previous one.  This way, a sentence like
 
         We extend Smith et al. \cite{smith2020} by ...
 
     is correctly identified as engaged (because "extend" is in
     the previous sentence).
+
+    If no sentence-end follows ``pos`` (the final sentence has no
+    trailing period), the window still starts at a sentence
+    boundary instead of at position 0; returning the whole paper
+    here would make every end-of-document citation look "engaged"
+    merely because the text is long.
     """
     sentence_end_re = re.compile(r'[.!?](?:\s|\n)')
 
@@ -638,22 +645,21 @@ def _c7_extract_sentence(tex: str, pos: int) -> str:
         if e > pos:
             end_idx = i
             break
-    if end_idx is None:
-        end = len(tex)
-    else:
-        end = ends[end_idx]
 
-    # The start of the current sentence is the largest end <= pos.
-    # If end_idx is 0, the start is 0. Otherwise it's ends[end_idx - 1].
-    if end_idx is None or end_idx == 0:
-        start = 0
-        # No previous sentence.
+    if end_idx is None:
+        # Final sentence without a trailing period: take the last two
+        # sentence windows, not the whole document.
+        end = len(tex)
+        start = ends[-2] if len(ends) >= 2 else 0
         return tex[start:end]
 
-    # Otherwise, start at the previous sentence boundary.
-    start = ends[end_idx - 1]
+    if end_idx == 0:
+        # No previous sentence.
+        return tex[0:ends[0]]
 
-    return tex[start:end]
+    # Current sentence plus the previous one.
+    start = ends[end_idx - 2] if end_idx >= 2 else 0
+    return tex[start:ends[end_idx]]
 
 
 def _c7_is_engaged(sentence: str) -> bool:
